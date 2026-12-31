@@ -73,8 +73,12 @@
         </div> -->
 
         <!-- <app-chat-box  style="height: 100%; display: block;"></app-chat-box> -->
-        <app-conversation style="height: 100%; display: block">
-        </app-conversation>
+        <app-free-credits-banner [compact]="true"></app-free-credits-banner>
+
+        <div class="chat-area">
+          <app-conversation style="height: 100%; display: block">
+          </app-conversation>
+        </div>
       </div>
       <!-- <div class="col-lg-3 col-md-4 d-none d-lg-block bg-white">
             <app-download-history></app-download-history>

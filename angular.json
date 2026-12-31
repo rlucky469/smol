@@ -78,7 +78,7 @@
           },
           "defaultConfiguration": "development",
             "options": {
-            "port": 3011
+            "port": 3010
           }
         },
         "test": {

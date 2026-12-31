@@ -52,17 +52,28 @@ export class Billing {
   ensureCredits(promptLength: number): Observable<boolean> {
     return this.checkBalance(promptLength).pipe(
       map((res) => {
-        if (res?.status === 1 && res.canSearch === false) {
+        if (res?.status === 1 && res.canSearch !== false) return true;
+
+        if (res?.status === 1) {
           this.toast.warning(
             `This request needs about ${res.requiredCredits} credits but you have ${res.availableCredits}. Please add credits.`,
             4500
           );
-          return false;
+        } else {
+          this.checkFailed();
         }
-        return true;
+        return false;
       }),
-      catchError(() => of(true))
+      // Check failed -> balance unknown -> no AI call
+      catchError(() => {
+        this.checkFailed();
+        return of(false);
+      })
     );
+  }
+
+  private checkFailed(): void {
+    this.toast.warning('We could not check your AI credits. Please try again.', 4500);
   }
 
  

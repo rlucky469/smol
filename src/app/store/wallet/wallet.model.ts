@@ -47,6 +47,9 @@ export interface CheckBalanceResponse {
   requiredCredits: number;
 }
 
+// ready = balance is known and above 0. AI features work only in this state.
+export type AiAccess = 'ready' | 'loading' | 'empty' | 'error';
+
 export interface WalletState {
   wallet: Wallet | null;
   loading: boolean;

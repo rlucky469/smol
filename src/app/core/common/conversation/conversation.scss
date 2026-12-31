@@ -1,0 +1,331 @@
+/* ── Welcome screen ───────────────────────────── */
+.welcome-wrap {
+  max-width: 820px;
+  padding-top: 6vh;
+  padding-bottom: 160px; /* room above the fixed input box */
+}
+
+.welcome-logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(0, 149, 192, 0.14), rgba(25, 135, 84, 0.14));
+  box-shadow: 0 8px 24px rgba(0, 149, 192, 0.18);
+}
+
+.welcome-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--primaryClr, #0095c0);
+  background: rgba(0, 149, 192, 0.08);
+  border: 1px solid rgba(0, 149, 192, 0.2);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.welcome-title {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--textClr, #111);
+}
+
+.welcome-accent {
+  background: linear-gradient(90deg, #0095c0, #198754);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.welcome-sub {
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #6c757d;
+}
+
+.welcome-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 100%;
+  padding: 16px 18px;
+  background: var(--highLightBox, #fff);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 16px;
+  color: inherit;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: rgba(0, 149, 192, 0.45);
+    box-shadow: 0 10px 24px rgba(0, 149, 192, 0.12);
+
+    .welcome-card-go {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.welcome-card-icon {
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  color: #fff;
+  background: linear-gradient(135deg, #0095c0, #19a3c9);
+}
+
+.welcome-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.welcome-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.welcome-card-text {
+  font-size: 13px;
+  color: #6c757d;
+  line-height: 1.45;
+}
+
+.welcome-card-go {
+  font-size: 13px;
+  color: var(--primaryClr, #0095c0);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: all 0.15s ease;
+}
+
+.welcome-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  font-size: 12px;
+  color: #8a949e;
+}
+
+/* ── Spellcheck layer ─────────────────────────── */
+.spell-wrap {
+  position: relative;
+}
+
+.spell-backdrop {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+  border: 0;
+  /* must match the textarea exactly (form-control + px-3, font from chat-layout) */
+  padding: 0.375rem 1rem;
+  font-size: var(--bodyFont);
+  line-height: var(--lineHeight);
+  font-family: var(--fontFamily);
+  letter-spacing: var(--letterSpacing);
+  font-weight: 400;
+  text-align: left;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  color: transparent !important;
+  pointer-events: none;
+  background: transparent !important;
+  z-index: 0;
+
+  ::ng-deep mark.spell-err {
+    color: transparent;
+    background: transparent;
+    padding: 0;
+    text-decoration: underline wavy #e03131;
+    text-decoration-skip-ink: none;
+    text-underline-offset: 3px;
+  }
+}
+
+.spell-input {
+  position: relative;
+  z-index: 1;
+}
+
+/* global "#main .form-control" sets a solid background with !important; the text box must stay
+   see-through so the red lines behind it show */
+::ng-deep #main .spell-wrap textarea.spell-input,
+::ng-deep .spell-wrap textarea.spell-input {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+.spell-menu {
+  position: fixed;
+  z-index: 2000;
+  min-width: 200px;
+  max-width: 260px;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 10px;
+  font-size: 14px;
+}
+
+.spell-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: #212529;
+
+  &:hover {
+    background: rgba(0, 149, 192, 0.08);
+    color: #0095c0;
+  }
+}
+
+.spell-menu-empty {
+  padding: 6px 10px;
+  color: #8a949e;
+  font-style: italic;
+}
+
+.spell-menu-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+/* ── Result list in an answer (built in layoutResults, so ::ng-deep) ── */
+::ng-deep .message-text {
+  ol.ffn-results,
+  ul.ffn-results {
+    margin: 0.75rem 0 1rem 2rem !important;
+  }
+
+  li.ffn-result {
+    padding: 0 0 18px 6px;
+    margin-bottom: 18px !important;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+
+    &:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    &::marker {
+      font-weight: 600;
+    }
+  }
+
+  .ffn-result-title {
+    font-weight: 600;
+    line-height: 1.45;
+
+    a {
+      font-size: inherit;
+      font-weight: inherit;
+    }
+  }
+
+  .ffn-result-type {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: var(--smallFont);
+    line-height: 1.6;
+    color: var(--primaryClr);
+    background: rgba(0, 149, 192, 0.1);
+  }
+
+  .ffn-result-desc {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .ffn-result-areas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .ffn-result-tag {
+    padding: 1px 9px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    border-radius: 6px;
+  }
+
+  .ffn-result-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .ffn-expired,
+  .ffn-expired strong {
+    color: var(--dangerClr, #dc3545);
+  }
+
+  .ffn-result-label {
+    font-weight: 600;
+  }
+}
+
+.show-more-wrap {
+  margin: 4px 0 14px 0.25rem;
+}
+
+.show-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border: 1px solid var(--primaryClr, #0095c0);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primaryClr, #0095c0);
+  background: transparent;
+
+  &:hover:not(:disabled) {
+    background: rgba(0, 149, 192, 0.1);
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: default;
+  }
+}

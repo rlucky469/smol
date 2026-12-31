@@ -1,5 +1,5 @@
 import { createAction, props } from '@ngrx/store';
-import { Message } from './conversation.models';
+import { Message, MessageSource } from './conversation.models';
 
 // Load messages 
 export const loadConversation = createAction(
@@ -39,15 +39,15 @@ export const sendMessage = createAction(
 );
 export const streamChunk = createAction(
   '[Conversation] Stream Chunk',
-  props<{ chunk: string }>()
+  props<{ sessionId: string; chunk: string }>()
 );
 export const streamDone = createAction(
   '[Conversation] Stream Done',
-  props<{ assistantMsg: Message }>()
+  props<{ sessionId: string; assistantMsg: Message }>()
 );
 export const sendMessageFailure = createAction(
   '[Conversation] Send Message Failure',
-  props<{ error: any }>()
+  props<{ sessionId?: string; error: any }>()
 );
 
 
@@ -64,7 +64,27 @@ export const regenerateResponse = createAction(
 );
 export const regenerateSuccess = createAction(
   '[Conversation] Regenerate Success',
-  props<{ assistantMsg: Message }>()
+  props<{ sessionId: string; assistantMsg: Message }>()
+);
+
+// Show more: next page of a list-style answer, added to the same message
+export const showMoreResults = createAction(
+  '[Conversation] Show More Results',
+  props<{ externalUserId: string; messageId: string }>()
+);
+export const showMoreResultsSuccess = createAction(
+  '[Conversation] Show More Results Success',
+  props<{
+    messageId: string;
+    answer: string;
+    sources: MessageSource[];
+    hasMore: boolean;
+    nextCursor: string | null;
+  }>()
+);
+export const showMoreResultsFailure = createAction(
+  '[Conversation] Show More Results Failure',
+  props<{ messageId: string }>()
 );
 
 //Delete message

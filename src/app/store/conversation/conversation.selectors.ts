@@ -4,9 +4,10 @@ import { ConversationState } from './conversation.models';
 export const selectConversationState =
   createFeatureSelector<ConversationState>('conversation');
 
+// Only the newest part of the chat is shown; older messages appear on scroll up (loadMoreMessages)
 export const selectMessages = createSelector(
   selectConversationState,
-  (s) => s.messages
+  (s) => (s.firstVisible > 0 ? s.messages.slice(s.firstVisible) : s.messages)
 );
 
 export const selectConversationLoading = createSelector(
@@ -31,7 +32,7 @@ export const selectStreamingMessage = createSelector(
 
 export const selectHasMore = createSelector(
   selectConversationState,
-  (s) => s.hasMore
+  (s) => s.firstVisible > 0
 );
 
 export const selectNextBefore = createSelector(

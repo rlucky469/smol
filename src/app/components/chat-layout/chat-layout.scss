@@ -96,6 +96,13 @@
     min-width: 0;
     background: var(--highLightBox);
 
+    // Space left under the banner; the chat header and input box are positioned inside it
+    .chat-area {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
     .chat-body {
       .chat-body-inner {
         padding-bottom: 87px;

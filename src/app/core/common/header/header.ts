@@ -12,24 +12,24 @@ import { CreditMenu } from '../credit-menu/credit-menu';
 
 
 export interface IMemberInfo {
-    memberIndex: string;
-    memberType: string,
-    viewType: string,
-    viewType1: string,
-    name: string;
-    email: string;
-    emailStatus: string;
-    country: string;
-    plan: string,
-    planIndex: string,
-    expiryDate: string,
-    countryIndex: number,
-    userIp: string,
-    platForm: string,
-    Regmode: string,
-    memberStatus: string,
-    password: string,
-    cypLink: string,
+  memberIndex: string;
+  memberType: string,
+  viewType: string,
+  viewType1: string,
+  name: string;
+  email: string;
+  emailStatus: string;
+  country: string;
+  plan: string,
+  planIndex: string,
+  expiryDate: string,
+  countryIndex: number,
+  userIp: string,
+  platForm: string,
+  Regmode: string,
+  memberStatus: string,
+  password: string,
+  cypLink: string,
 }
 
 
@@ -100,7 +100,7 @@ export class HeaderComponent implements OnInit, AfterViewInit {
       (res: any) => {
         if (res.url) this.buildMenu();
       },
-      (err) => {}
+      (err) => { }
     );
 
     this.screenWidth = window.innerWidth;
@@ -119,7 +119,8 @@ export class HeaderComponent implements OnInit, AfterViewInit {
 
         if (this.memberInfo.viewType === 'LOCAL') {
           this.nestedMenu.set([
-            { id: 1, tagId: 1, externalLink: false, displayName: 'Dashboard', routeLink: '/', children: [] },
+             { id: 1, tagId: 1, externalLink: true, displayName: 'Dashboard', routeLink: environment.dashboardDomain, children: [], },
+        
             {
               id: 2, tagId: 2, externalLink: true, displayName: ' Grants ', routeLink: false, children: [
                 {
@@ -161,15 +162,16 @@ export class HeaderComponent implements OnInit, AfterViewInit {
               ],
             },
             {
-  id: 6, tagId: 6, externalLink: false, displayName: 'AI Tools', routeLink: false, children: [
-    { id: 1, tagId: 6, externalLink: false, displayName: 'AI Grant Fetcher', routeLink: 'ai-grant-fetcher', children: [] },
-    { id: 2, tagId: 6, externalLink: false, displayName: 'AI Search', routeLink: 'ai-search', children: [] },
-  ],
-},
+              id: 6, tagId: 6, externalLink: false, displayName: 'AI Tools', routeLink: false, children: [
+                { id: 1, tagId: 6, externalLink: false, displayName: 'AI Grant Fetcher', routeLink: 'grant-list', children: [] },
+                { id: 2, tagId: 6, externalLink: false, displayName: 'AI Search', routeLink: 'app', children: [] },
+              ],
+            },
           ]);
         } else {
           this.nestedMenu.set([
-            { id: 1, tagId: 1, externalLink: false, displayName: 'Dashboard', routeLink: '/', children: [] },
+             { id: 1, tagId: 1, externalLink: true, displayName: 'Dashboard', routeLink: environment.dashboardDomain, children: [], },
+        
             {
               id: 2, tagId: 2, externalLink: true, displayName: ' Grants ', routeLink: false, children: [
                 {
@@ -211,14 +213,14 @@ export class HeaderComponent implements OnInit, AfterViewInit {
             },
 
             {
-  id: 6, tagId: 6, externalLink: false, displayName: 'AI Tools', routeLink: false, children: [
-    { id: 1, tagId: 6, externalLink: false, displayName: 'AI Grant Fetcher', routeLink: 'grant-list', children: [] },
-    { id: 2, tagId: 6, externalLink: false, displayName: 'AI Search', routeLink: 'app', children: [] },
-  ],
-},
+              id: 6, tagId: 6, externalLink: false, displayName: 'AI Tools', routeLink: false, children: [
+                { id: 1, tagId: 6, externalLink: false, displayName: 'AI Grant Fetcher', routeLink: 'grant-list', children: [] },
+                { id: 2, tagId: 6, externalLink: false, displayName: 'AI Search', routeLink: 'app', children: [] },
+              ],
+            },
 
 
-            
+
           ]);
         }
       } else {

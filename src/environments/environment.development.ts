@@ -8,15 +8,22 @@ export const environment = {
    ApiUrl : 'https://core.fundsforngospremium.com/api/',
    ApiUrl1 : 'https://core.fundsforngospremium.com/',
    USApiUrl: 'https://us-premium.grantsforus.app/',
-    ProposalDomain: 'http://localhost:3010/',
+  ProposalDomain: 'http://localhost:3011/', // this app on ng serve
    nodeApiUrl : 'https://research.grantsforus.app/api',
 
   // Chat backend (merged from chat_ai project)
   chatApiUrl: 'https://ffn-chatbot-premium-backend-production.up.railway.app/',
   chatApiKey: 'your_api_key_for_server_to_server_calls',
+  // How many chat messages to show at first; scrolling up shows this many more each time.
+  chatMessagesPageSize: 10,
+  // Messages fetched per chat in one call (API max 500). The API returns the OLDEST messages
+  // first, so the whole chat is fetched and the newest ones are shown (see conversation.effects.ts).
+  chatMessagesFetchLimit: 500,
+  // true = answer appears word by word (POST /chat/stream); false = whole answer at once (POST /chat)
+  chatStreaming: true,
 
 
-  loginDomain: 'https://login.fundsforngospremium.com/',
+  loginDomain: 'http://localhost:3001/',
   dashboardDomain: 'http://localhost:3002/',
   grantsDomain: 'http://localhost:3000/',
   resourcesDomain: 'http://localhost:3003/',
@@ -26,6 +33,7 @@ export const environment = {
   jobDomain: 'http://localhost:3007/',
   newsDomain: 'http://localhost:3008/',
   helpDomain: 'http://localhost:3009/',
+  
   ErrorMsg: 'Internal Server Error',
 
   cookieExpTime: 90,
@@ -38,7 +46,8 @@ export const environment = {
   viwe: '_USR_VIEWTYPE_',
   viweKey: 'NgoviewType!',
   submitUrl: '_Submit_Url_',
-  excludedCookieNames: ['_ALRT_PREF_DAY_', 'REMIND_LATER', '_ALRT_PREF_isViewed_', 'Widgets'],
+  globalPopupSeen: '_GLOBAL_POPUP_SEEN_', // cookie: "Switch to Global" popup already closed once
+  excludedCookieNames: ['_ALRT_PREF_DAY_', 'REMIND_LATER', '_ALRT_PREF_isViewed_', 'Widgets', '_GLOBAL_POPUP_SEEN_'],
   trialUserMsg: 'Upgrade now to save preferences & receive funding alerts via email. Click Upgrade Now button to start',
 
   USFullSiteSearchUrl: 'https://webapi.grantsforus.app/api/Premium/GetUsGrantsPaging',

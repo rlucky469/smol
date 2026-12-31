@@ -1,5 +1,5 @@
 import { createFeatureSelector, createSelector } from '@ngrx/store';
-import { WalletState } from './wallet.model';
+import { AiAccess, WalletState } from './wallet.model';
 
 export const selectWalletState = createFeatureSelector<WalletState>('wallet');
 
@@ -24,12 +24,19 @@ export const selectRemainingPercent = createSelector(
   (available, total) => (total > 0 ? Math.round((available / total) * 100) : 0)
 );
 
-// Unknown balance (not loaded yet / failed) never blocks the user
-export const selectHasCredits = createSelector(
+// Single source of truth for AI access. While the balance is refreshed, the last known one is used.
+export const selectAiAccess = createSelector(
   selectWalletLoaded,
+  selectWalletLoading,
   selectAvailableCredits,
-  (loaded, available) => !loaded || available > 0
+  (loaded, loading, available): AiAccess => {
+    if (loaded) return available > 0 ? 'ready' : 'empty';
+    return loading ? 'loading' : 'error';
+  }
 );
+
+// Unknown balance (still loading / API failed) blocks AI features, same as 0 credits
+export const selectHasCredits = createSelector(selectAiAccess, (access) => access === 'ready');
 
 export const selectIsLowCredits = createSelector(
   selectWalletLoaded,

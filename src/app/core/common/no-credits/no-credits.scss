@@ -9,6 +9,16 @@
   padding: 16px 20px;
   font-family: var(--fontFamily);
 
+  &--info {
+    border-color: rgba(0, 149, 192, 0.3);
+    border-left-color: var(--primaryClr);
+
+    .no-credits-icon {
+      background: rgba(0, 149, 192, 0.1);
+      color: var(--primaryClr);
+    }
+  }
+
   &--compact {
     padding: 10px 14px;
     border-radius: 10px;
@@ -48,6 +58,7 @@
 
 .no-credits-btn {
   flex-shrink: 0;
+  border: none;
   background: var(--primaryClr);
   color: var(--bgPrimaryText);
   font-size: var(--smallFont);

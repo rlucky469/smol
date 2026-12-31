@@ -19,12 +19,13 @@ export const walletReducer = createReducer(
   on(WalletActions.loadWalletSuccess, (state, { wallet }) => ({
     ...state,
     loading: false,
-    loaded: true,
+    loaded: !!wallet,
     wallet,
     error: null,
   })),
 
-  on(WalletActions.loadWalletFailure, (state, { error }) => ({ ...state, loading: false, error })),
+  // Balance can't be trusted after a failed load -> AI features stay locked until a load succeeds
+  on(WalletActions.loadWalletFailure, (state, { error }) => ({ ...state, loading: false, loaded: false, error })),
 
   on(WalletActions.chargeUsage, (state) => ({ ...state, charging: true })),
 

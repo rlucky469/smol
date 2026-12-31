@@ -1,13 +1,14 @@
 <!-- Chat Body -->
-<div class="chat-body hide-scrollbar flex-1 h-100" #scrollContainer>
+<div class="chat-body hide-scrollbar flex-1 h-100" #scrollContainer (scroll)="onChatScroll()">
   <div class="chat-body-inner">
     <div class="py-5 py-lg-12">
 
       <!-- Load more button  -->
       <ng-container *ngIf="(hasMore$ | async) && chatId">
         <div class="text-center mb-4">
-          <button class="btn btn-sm btn-outline-secondary rounded-pill px-4" (click)="loadMore()">
-            Load earlier messages
+          <button class="btn btn-sm btn-outline-secondary rounded-pill px-4" (click)="loadMore()" [disabled]="loadingOlder">
+            <span *ngIf="loadingOlder" class="spinner-border spinner-border-sm me-1"></span>
+            {{ loadingOlder ? 'Loading…' : 'Load earlier messages' }}
           </button>
         </div>
       </ng-container>
@@ -42,6 +43,45 @@
         </div>
       </ng-container>
 
+      <!-- Welcome screen (new chat, nothing sent yet) -->
+      <ng-container *ngIf="!(loading$ | async) && !chatId && !messagesWithHtml.length && !(isConversationLoading$ | async)">
+        <div class="welcome-wrap mx-auto px-3">
+          <div class="text-center">
+            <div class="welcome-logo mx-auto mb-3">
+              <img src="../../../../assets/logo-icon1.png" alt="FFN AI" width="44" />
+            </div>
+            <span class="welcome-badge mb-3"><i class="fas fa-magic fa-xs me-1"></i>FFN AI Assistant</span>
+            <h2 class="welcome-title mb-2">
+              Hi{{ memberInfo?.name ? ' ' + memberInfo.name : '' }}, <span class="welcome-accent">let's find your next grant</span>
+            </h2>
+            <p class="welcome-sub mb-4">
+              Ask about funding opportunities, donors, deadlines, sample proposals or NGO resources.
+              Every answer comes from the fundsforNGOs Premium database, with links to the source.
+            </p>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-12 col-md-6" *ngFor="let p of suggestedPrompts">
+              <button type="button" class="welcome-card w-100 text-start" [disabled]="!hasCredits()" (click)="useSuggestion(p.text)">
+                <span class="welcome-card-icon"><i class="fas {{ p.icon }}"></i></span>
+                <span class="welcome-card-body">
+                  <span class="welcome-card-title">{{ p.title }}</span>
+                  <span class="welcome-card-text">{{ p.text }}</span>
+                </span>
+                <i class="fas fa-arrow-right welcome-card-go"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="welcome-foot text-center mt-4">
+            <span><i class="fas fa-globe-africa me-1"></i>Grants worldwide</span>
+            <span><i class="fas fa-hand-holding-heart me-1"></i>Donor profiles</span>
+            <span><i class="fas fa-file-signature me-1"></i>Sample proposals</span>
+            <span><i class="fas fa-briefcase me-1"></i>Jobs &amp; courses</span>
+          </div>
+        </div>
+      </ng-container>
+
       <!-- ── Messages ── -->
       <ng-container *ngIf="!(loading$ | async)">
         <div *ngFor="let msg of messagesWithHtml; trackBy: trackById">
@@ -72,10 +112,29 @@
                 <div class="message-content">
                   <div class="message-text" [innerHTML]="msg.htmlContent"></div>
                 </div>
-                  <div *ngIf="sourceLinks(msg).length" class="mt-2 small">
-                  <span class="text-muted">Sources:</span>
-                  <a *ngFor="let s of sourceLinks(msg)" [href]="s.url" target="_blank" rel="noopener noreferrer"
-                     class="ms-2 d-block">{{ s.title }}</a>
+                <!-- Show more: next page of a list-style answer -->
+                <div *ngIf="msg.hasMore" class="show-more-wrap">
+                  <button type="button" class="show-more-btn" [disabled]="msg.loadingMore || !hasCredits()" (click)="showMore(msg)">
+                    <span *ngIf="msg.loadingMore" class="spinner-border spinner-border-sm"></span>
+                    {{ msg.loadingMore ? 'Loading…' : 'Show more' }}
+                    <i *ngIf="!msg.loadingMore" class="fas fa-chevron-down fa-xs"></i>
+                  </button>
+                </div>
+                <!-- Sources (collapsed by default) -->
+                <div *ngIf="sourceLinks(msg).length" class="mt-2 small">
+                  <button type="button"
+                          class="btn btn-link btn-sm p-0 border-0 shadow-none text-muted text-decoration-none d-inline-flex align-items-center gap-1"
+                          style="border: 0; outline: none; box-shadow: none; background: transparent;"
+                          [attr.aria-expanded]="isSourcesOpen(msg)"
+                          (click)="toggleSources(msg)">
+                    <i class="fas fa-link fa-xs"></i>
+                    <span>Sources ({{ sourceLinks(msg).length }})</span>
+                    <i class="fas fa-xs" [class.fa-chevron-down]="!isSourcesOpen(msg)" [class.fa-chevron-up]="isSourcesOpen(msg)"></i>
+                  </button>
+                  <div *ngIf="isSourcesOpen(msg)" class="mt-1">
+                    <a *ngFor="let s of sourceLinks(msg)" [href]="s.url" target="_blank" rel="noopener noreferrer"
+                       class="ms-2 d-block">{{ s.title }}</a>
+                  </div>
                 </div>
 
                 <!-- Action bar -->
@@ -109,7 +168,7 @@
                     *ngIf="isLastAssistantMsg(msg)"
                     class="action-btn"
                     title="Regenerate response"
-                    [disabled]="!hasCredits()"
+                    [disabled]="!hasCredits() || busy"
                     (click)="regenerate()"
                   >
                     <i class="fas fa-redo-alt fa-xs"></i>
@@ -187,27 +246,50 @@
   <div class="chat-box">
     @if (hasCredits()) {
     <div class="chat-input-wrapper border rounded-4 p-2 shadow-sm">
-      <textarea
-        [(ngModel)]="message"
-        placeholder="Ask anything…"
-        rows="3"
-        #autoResize
-        (input)="resizeTextarea(autoResize)"
-        (keydown.enter)="$event.preventDefault(); Chat()"
-        class="form-control border-0 flex-grow-1 px-3 no-resize outline-0 shadow-none"
-      ></textarea>
+      <!-- Text box + spellcheck layer (red wavy line under wrong words, right-click for suggestions) -->
+      <div class="spell-wrap flex-grow-1">
+        <div class="spell-backdrop" #spellBackdrop aria-hidden="true" [innerHTML]="spellHtml"></div>
+        <textarea
+          [(ngModel)]="message"
+          placeholder="Ask anything…"
+          rows="3"
+          [attr.spellcheck]="spell.ready() ? 'false' : 'true'"
+          autocapitalize="sentences"
+          #autoResize
+          (input)="resizeTextarea(autoResize); syncSpellScroll(autoResize)"
+          (scroll)="syncSpellScroll(autoResize)"
+          (contextmenu)="openSpellMenu($event, autoResize)"
+          (keydown.enter)="$event.preventDefault(); Chat()"
+          class="form-control border-0 flex-grow-1 px-3 no-resize outline-0 shadow-none spell-input"
+        ></textarea>
+      </div>
+
+      <!-- Spelling suggestions menu -->
+      <div *ngIf="spellMenu" class="spell-menu shadow" [style.left.px]="spellMenu.x" [style.top.px]="spellMenu.y"
+           (mousedown)="$event.stopPropagation()">
+        <ng-container *ngIf="spellMenu.suggestions.length; else noSugg">
+          <button type="button" *ngFor="let s of spellMenu.suggestions" class="spell-menu-item fw-semibold"
+                  (click)="applySuggestion(s, autoResize)">{{ s }}</button>
+        </ng-container>
+        <ng-template #noSugg><div class="spell-menu-empty">No suggestions</div></ng-template>
+        <div class="spell-menu-sep"></div>
+        <button type="button" class="spell-menu-item" (click)="addToDictionary()">
+          <i class="fas fa-plus fa-xs me-2"></i>Add "{{ spellMenu.word }}" to dictionary
+        </button>
+      </div>
 
       <div class="text-end d-flex align-items-center justify-content-end gap-2">
 
         <!-- Send -->
         <button
           class="prmary-btn1 p-0"
-          [class.disabled]="!message.trim()"
+          [class.disabled]="!message.trim() || busy"
           (click)="Chat()"
-          [disabled]="!message.trim()"
-          title="Send"
+          [disabled]="!message.trim() || busy"
+          [title]="busy ? 'Please wait for the answer' : 'Send'"
         >
-          <i class="fas fa-paper-plane"></i>
+          <span *ngIf="busy" class="spinner-border spinner-border-sm"></span>
+          <i *ngIf="!busy" class="fas fa-paper-plane"></i>
         </button>
       </div>
     </div>

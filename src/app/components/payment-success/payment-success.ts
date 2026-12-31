@@ -7,6 +7,7 @@ import { BreadCrumbs } from '../../core/common/bread-crumbs/bread-crumbs';
 import { Billing } from '../../core/services/billing';
 import { WalletActions } from '../../store/wallet/wallet.actions';
 import { selectAvailableCredits } from '../../store/wallet/wallet.selectors';
+import { FreeCreditsBanner } from '../../core/common/free-credits-banner/free-credits-banner';
 
 const POLL_MS = 10_000; // hit the API every 10 seconds
 const MAX_WAIT_MS = 5 * 60_000; // give up after 5 minutes
@@ -14,7 +15,7 @@ const MAX_TICKS = MAX_WAIT_MS / POLL_MS + 1; // first check happens immediately
 
 @Component({
   selector: 'app-payment-success',
-  imports: [RouterLink, CurrencyPipe, DecimalPipe],
+  imports: [RouterLink, CurrencyPipe, DecimalPipe, FreeCreditsBanner],
   templateUrl: './payment-success.html',
   styleUrl: './payment-success.scss',
 })

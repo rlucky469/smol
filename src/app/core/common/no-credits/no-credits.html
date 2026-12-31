@@ -1,8 +1,31 @@
-<div class="no-credits" [class.no-credits--compact]="compact()" role="alert">
-  <span class="no-credits-icon"><i class="fas fa-bolt"></i></span>
-  <div class="flex-grow-1">
-    <h6 class="no-credits-title">{{ title() }}</h6>
-    <p class="no-credits-text">{{ message() }}</p>
-  </div>
-  <a routerLink="/plans" class="no-credits-btn">Buy Credits</a>
-</div>
+@switch (access()) {
+  @case ('loading') {
+    <div class="no-credits no-credits--info" [class.no-credits--compact]="compact()" role="status">
+      <span class="no-credits-icon"><span class="spinner-border spinner-border-sm"></span></span>
+      <div class="flex-grow-1">
+        <h6 class="no-credits-title">Checking your AI credits…</h6>
+        <p class="no-credits-text">AI features unlock as soon as your balance is loaded.</p>
+      </div>
+    </div>
+  }
+  @case ('error') {
+    <div class="no-credits" [class.no-credits--compact]="compact()" role="alert">
+      <span class="no-credits-icon"><i class="fas fa-exclamation"></i></span>
+      <div class="flex-grow-1">
+        <h6 class="no-credits-title">We couldn't load your AI credits</h6>
+        <p class="no-credits-text">AI features are locked until your balance is loaded. Please try again.</p>
+      </div>
+      <button type="button" class="no-credits-btn" (click)="retry()">Try again</button>
+    </div>
+  }
+  @default {
+    <div class="no-credits" [class.no-credits--compact]="compact()" role="alert">
+      <span class="no-credits-icon"><i class="fas fa-bolt"></i></span>
+      <div class="flex-grow-1">
+        <h6 class="no-credits-title">{{ title() }}</h6>
+        <p class="no-credits-text">{{ message() }}</p>
+      </div>
+      <a routerLink="/plans" class="no-credits-btn">Buy Credits</a>
+    </div>
+  }
+}

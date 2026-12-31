@@ -15,6 +15,12 @@ export interface Message {
   isStreaming?: boolean;
   feedbackRating?: 'up' | 'down' | null;
   isDeleting?: boolean; 
+
+  // "Show more" on list-style answers (POST /chat/more)
+  hasMore?: boolean;
+  nextCursor?: string | null;
+  loadingMore?: boolean;
+  unsaved?: boolean; // id was made up in the browser, the API does not know this message
 }
 
 export interface ConversationState {
@@ -26,5 +32,6 @@ export interface ConversationState {
   streamingMessage: string;
   nextBefore: string | null;
   hasMore: boolean;
+  firstVisible: number; // index of the first message shown; older ones appear on scroll up
   isNewSession: boolean; 
 }

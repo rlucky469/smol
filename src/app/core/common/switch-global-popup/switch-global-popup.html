@@ -1,0 +1,27 @@
+<div class="sgp">
+  <button type="button" class="sgp-close" aria-label="Close" [disabled]="loading()" (click)="close()">
+    <i class="fas fa-times"></i>
+  </button>
+
+  <div class="sgp-hero" aria-hidden="true">
+    <span class="sgp-globe"><i class="fas fa-globe-americas"></i></span>
+  </div>
+
+  <div class="sgp-body">
+    <h2 class="sgp-title" id="sgp-title">Switch to Global to Continue Using AI Features</h2>
+    <p class="sgp-text">
+      Our AI-powered features are currently available to help you identify and explore globally relevant grant
+      opportunities. These features are not yet available for localized U.S. grants. To continue using AI-powered grant
+      search and matching features, please switch your Member Dashboard to “Global”.
+    </p>
+
+    <button type="button" class="sgp-btn" [disabled]="loading()" (click)="ViewTypeChange()">
+      Switch to Global
+      @if (loading()) {
+        <span class="spinner-border spinner-border-sm" role="status"></span>
+      } @else {
+        <i class="fas fa-arrow-right"></i>
+      }
+    </button>
+  </div>
+</div>

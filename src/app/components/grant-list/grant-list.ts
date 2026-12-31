@@ -30,8 +30,9 @@ import {
   selectInitialCountryIds,
   selectInitialIssueIds,
 } from '../../store/grants/grants.selectors';
-import { selectHasCredits } from '../../store/wallet/wallet.selectors';
+import { selectAiAccess, selectHasCredits } from '../../store/wallet/wallet.selectors';
 import { Billing } from '../../core/services/billing';
+import { environment } from '../../../environments/environment';
 
 export type { IGrant } from '../../store/grants/grants.model';
 
@@ -66,6 +67,7 @@ export class GrantList implements OnInit {
   initialCountryIds = this.store.selectSignal(selectInitialCountryIds);
   initialIssueIds = this.store.selectSignal(selectInitialIssueIds);
   hasCredits = this.store.selectSignal(selectHasCredits);
+  private aiAccess = this.store.selectSignal(selectAiAccess);
 
   ngOnInit() {
     document.title = 'Discover Grants - fundsforNGOs Premium';
@@ -87,7 +89,12 @@ export class GrantList implements OnInit {
       return;
     }
     if (!this.hasCredits()) {
-      this.toast.warning('You are out of credits. Please add credits to run an AI search.', 4000);
+      this.toast.warning(
+        this.aiAccess() === 'empty'
+          ? 'You are out of credits. Please add credits to run an AI search.'
+          : 'Your AI credits are not loaded yet. Please try again in a moment.',
+        4000
+      );
       return;
     }
     this.billing.ensureCredits(text.length).subscribe((ok) => {
@@ -121,7 +128,7 @@ export class GrantList implements OnInit {
 
   viewDetails(grant: IGrant) {
     const link = document.createElement('a');
-    link.href = 'https://grants.fundsforngospremium.com/opportunity/op/' + grant.url;
+    link.href = environment.urlObj()['OP'] + grant.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.click();

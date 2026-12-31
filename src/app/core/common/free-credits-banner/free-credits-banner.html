@@ -1,0 +1,23 @@
+<section class="fcb" [class.container]="!compact()" [class.fcb--compact]="compact()" [class.fcb--open]="expanded()" aria-label="Free AI credits offer">
+  <div class="fcb-card">
+    <span class="fcb-badge" aria-hidden="true"><b>100</b><small>Free</small></span>
+
+    <div class="fcb-body">
+      <h2 class="fcb-title">Enjoy <span>100 Free AI Credits!</span></h2>
+      <p class="fcb-text" id="fcb-text">
+        For a limited time, we’re offering Premium members 100 free AI credits to explore our AI-powered features,
+        discover relevant grants and find better funding matches. Each AI request incurs a processing cost, and usage
+        varies from member to member. To keep Premium Membership affordable for everyone, these costs cannot be included
+        in the membership fee. Once your free AI credits are exhausted or expire, you will need to purchase additional
+        credits to continue using AI features. For more information about AI credits, please refer to our
+        <a [href]="faqUrl" target="_blank" rel="noopener noreferrer">FAQ section</a>.
+      </p>
+    </div>
+
+    <button type="button" class="fcb-toggle" aria-controls="fcb-text" [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())">
+      {{ expanded() ? 'Show less' : 'Read more' }}
+      <i class="fas" [class.fa-chevron-down]="!expanded()" [class.fa-chevron-up]="expanded()"></i>
+    </button>
+  </div>
+</section>

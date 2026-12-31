@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 import { Router } from '@angular/router';
-import { catchError, map, mergeMap, of, switchMap, tap, withLatestFrom } from 'rxjs';
+import { catchError, exhaustMap, map, mergeMap, of, switchMap, tap, withLatestFrom } from 'rxjs';
 
 import * as A from './conversation.actions';
 import { ChatActions } from '../chat/chat.actions';
@@ -12,6 +12,34 @@ import { ConversationService } from '../../core/services/conversation';
 import { Message } from './conversation.models';
 import { selectMessages, selectNextBefore } from './conversation.selectors';
 import { Toast } from '../../core/services/toast';
+import { environment } from '../../../environments/environment';
+
+const PAGE_SIZE = environment.chatMessagesPageSize ?? 50;
+const FETCH_LIMIT = environment.chatMessagesFetchLimit ?? 500;
+
+// Cursor for the next (older) page. The API gives it as next_before (null = no older messages);
+// it is sent back as ?before= on the next call. Only if the field is missing entirely, fall back to
+// the created_at of the oldest message when the page came back full.
+function nextCursor(res: any, items: any[]): string | null {
+  if (res && 'next_before' in res) return res.next_before || null;
+  if (items.length < PAGE_SIZE) return null;
+  return items[0]?.created_at ?? null; // items are sorted oldest first
+}
+
+// The page can come newest-first; the chat shows oldest at the top, newest at the bottom.
+function oldestFirst(items: any[]): any[] {
+  return items
+    .map((it, i) => ({ it, i, t: Date.parse(it?.created_at) || 0 }))
+    .sort((a, b) => a.t - b.t || a.i - b.i)
+    .map((x) => x.it);
+}
+
+// has_more + next_cursor come with chat answers, saved messages and the stream's done event.
+// Without a cursor there is nothing to ask for, so no button.
+function moreInfo(res: any): Pick<Message, 'hasMore' | 'nextCursor'> {
+  const nextCursor = res?.next_cursor || null;
+  return { hasMore: !!res?.has_more && !!nextCursor, nextCursor };
+}
 
 function toMsg(item: any): Message {
   return {
@@ -21,6 +49,7 @@ function toMsg(item: any): Message {
     sources: item.sources ?? null,
     created_at: item.created_at,
     feedbackRating: null,
+    ...moreInfo(item),
   };
 }
 
@@ -32,42 +61,30 @@ export class ConversationEffects {
   private router = inject(Router);
   private toast = inject(Toast);
 
-  // Load messages
+  // Load messages.
+  // The API's paging is oldest-first: ?limit=5 returns the FIRST 5 messages of the chat (not the
+  // last 5), so a long chat showed old messages and the latest reply was missing. Until the API
+  // returns newest-first, the whole chat (up to FETCH_LIMIT) is fetched once and the reducer
+  // shows only the newest PAGE_SIZE; scrolling up reveals more without another call.
   loadConversation$ = createEffect(() =>
     this.actions$.pipe(
       ofType(A.loadConversation),
       switchMap(({ sessionId }) =>
-        this.svc.getMessages(sessionId, 50).pipe(
-          map((res) =>
-            A.loadConversationSuccess({
-              messages: (res.items as any[]).map(toMsg),
-              nextBefore: res.next_before ?? null,
-            })
-          ),
+        this.svc.getMessages(sessionId, FETCH_LIMIT).pipe(
+          map((res) => {
+            const items = oldestFirst((res?.items ?? []) as any[]);
+            return A.loadConversationSuccess({
+              messages: items.map(toMsg),
+              nextBefore: nextCursor(res, items),
+            });
+          }),
           catchError((error) => of(A.loadConversationFailure({ error })))
         )
       )
     )
   );
 
-  // Load more (pagination)
-  loadMore$ = createEffect(() =>
-    this.actions$.pipe(
-      ofType(A.loadMoreMessages),
-      withLatestFrom(this.store.select(selectNextBefore)),
-      switchMap(([{ sessionId }, nextBefore]) =>
-        this.svc.getMessages(sessionId, 50, nextBefore ?? undefined).pipe(
-          map((res) =>
-            A.loadMoreMessagesSuccess({
-              messages: (res.items as any[]).map(toMsg),
-              nextBefore: res.next_before ?? null,
-            })
-          ),
-          catchError((error) => of(A.loadConversationFailure({ error })))
-        )
-      )
-    )
-  );
+  // Load more: handled in the reducer (older messages are already loaded)
 
   //  Create session
   createConversation$ = createEffect(() =>
@@ -82,7 +99,7 @@ export class ConversationEffects {
               A.sendMessage({ externalUserId, sessionId, message }),
             ];
           }),
-          catchError((error) => of(A.loadConversationFailure({ error })))
+          catchError((error) => of(A.sendMessageFailure({ error })))
         )
       )
     )
@@ -105,8 +122,11 @@ export class ConversationEffects {
   sendMessage$ = createEffect(() =>
     this.actions$.pipe(
       ofType(A.sendMessage),
-      switchMap(({ externalUserId, sessionId, message }) =>
-        this.svc.chat(externalUserId, sessionId, message).pipe(
+      // mergeMap, not switchMap: another message must never cancel an answer that is on its way
+      mergeMap(({ externalUserId, sessionId, message }) =>
+        environment.chatStreaming
+          ? this.streamAnswer(externalUserId, sessionId, message)
+          : this.svc.chat(externalUserId, sessionId, message).pipe(
           mergeMap((res) => {
             const assistantMsg: Message = {
               id: res.id,
@@ -115,16 +135,77 @@ export class ConversationEffects {
               sources: res.sources ?? null,
               created_at: new Date().toISOString(),
               feedbackRating: null,
+              ...moreInfo(res),
             };
              return [
-              A.streamDone({ assistantMsg }),
+              A.streamDone({ sessionId, assistantMsg }),
               ...chargeActions('Chat', message, res, res.id),
             ];
           }),
-          catchError((error) => of(A.sendMessageFailure({ error })))
+          catchError((error) => of(A.sendMessageFailure({ sessionId, error })))
         )
       )
     )
+  );
+
+  // Streaming answer: tokens go to the screen as they arrive. When the stream ends, the saved
+  // message is read back from the API, because the stream has no message id and no sources
+  // (sources are needed for the title links and the Sources list).
+  private streamAnswer(externalUserId: string, sessionId: string, message: string) {
+    let text = '';
+    return this.svc.stream(externalUserId, sessionId, message).pipe(
+      mergeMap((ev) => {
+        if (ev.type === 'token') {
+          text += ev.text;
+          return of(A.streamChunk({ sessionId, chunk: ev.text }));
+        }
+        const usage = ev.data ?? {};
+        // The API pages oldest-first, so read the whole chat and take the newest assistant
+        // message, and use it only if it is the answer that was just streamed.
+        return this.svc.getMessages(sessionId, FETCH_LIMIT).pipe(
+          map((res) => {
+            const items = oldestFirst((res?.items ?? []) as any[]).map(toMsg);
+            const last = [...items].reverse().find((m) => m.role === 'assistant') ?? null;
+            const norm = (t: string) => (t ?? '').replace(/\s+/g, ' ').trim();
+            return last && norm(last.content) === norm(text) ? last : null;
+          }),
+          catchError(() => of(null)),
+          mergeMap((saved) => {
+            const assistantMsg: Message = saved
+              ? {
+                  ...saved,
+                  content: saved.content || text,
+                  ...(usage.next_cursor ? moreInfo(usage) : {}),
+                }
+              : {
+                  id: usage.id ?? crypto.randomUUID(),
+                  role: 'assistant',
+                  content: text,
+                  sources: usage.sources ?? null,
+                  created_at: new Date().toISOString(),
+                  feedbackRating: null,
+                  unsaved: !usage.id,
+                  ...moreInfo(usage),
+                };
+            return [
+              A.streamDone({ sessionId, assistantMsg }),
+              ...chargeActions('Chat', message, usage, assistantMsg.id, text),
+            ];
+          })
+        );
+      }),
+      catchError((error) => of(A.sendMessageFailure({ sessionId, error })))
+    );
+  }
+
+  // Say it when an answer could not be loaded (before, the typing dots just disappeared)
+  sendFailed$ = createEffect(
+    () =>
+      this.actions$.pipe(
+        ofType(A.sendMessageFailure),
+        tap(() => this.toast.danger('Could not get an answer. Please try again.', 4000))
+      ),
+    { dispatch: false }
   );
 
   // Regenerate → also billed
@@ -143,18 +224,57 @@ export class ConversationEffects {
               sources: res.sources ?? null,
               created_at: new Date().toISOString(),
               feedbackRating: null,
+              ...moreInfo(res),
             };
            return [
-              A.regenerateSuccess({ assistantMsg }),
+              A.regenerateSuccess({ sessionId, assistantMsg }),
               ...chargeActions('Chat', lastUserMsg, res, res.id),
             ];
           }),
-          catchError((error) => of(A.sendMessageFailure({ error })))
+          catchError((error) => of(A.sendMessageFailure({ sessionId, error })))
         );
       })
     )
   );
 
+
+  // Show more → next page of the same list, added to the same message
+  showMoreResults$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(A.showMoreResults),
+      withLatestFrom(this.store.select(selectMessages)),
+      mergeMap(([{ externalUserId, messageId }, messages]) => {
+        const idx = messages.findIndex((m) => m.id === messageId);
+        const msg = messages[idx];
+        if (!msg?.nextCursor) return of(A.showMoreResultsFailure({ messageId }));
+        const question =
+          messages.slice(0, idx).reverse().find((m) => m.role === 'user')?.content ?? '';
+
+        return this.svc
+          .chatMore(externalUserId, msg.nextCursor, msg.unsaved ? undefined : messageId)
+          .pipe(
+            mergeMap((res) => {
+              const { hasMore, nextCursor } = moreInfo(res);
+              return [
+                A.showMoreResultsSuccess({
+                  messageId,
+                  answer: res?.answer ?? '',
+                  sources: res?.sources ?? [],
+                  hasMore: !!hasMore,
+                  nextCursor: nextCursor ?? null,
+                }),
+                // Billed like every other call, but only if a model was really used
+                ...(res?.usage?.calls?.length ? chargeActions('Chat', question, res) : []),
+              ];
+            }),
+            catchError(() => {
+              this.toast.danger('Could not load more results. Please try again.', 3000);
+              return of(A.showMoreResultsFailure({ messageId }));
+            })
+          );
+      })
+    )
+  );
 
   deleteMessage$ = createEffect(() =>
     this.actions$.pipe(
